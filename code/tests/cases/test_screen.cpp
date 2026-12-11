@@ -87,7 +87,10 @@ FOSSIL_TEST(cpp_test_screen_put) {
 FOSSIL_TEST(cpp_test_screen_put_bounds) {
     fossil::fi::Terminal terminal;
     fossil::fi::Screen screen(terminal);
-    fossil_fi_cell_t cell = { 'B', {0} };
+    fossil_fi_cell_t cell = {
+        'B',
+        { FOSSIL_FI_COLOR_DEFAULT, FOSSIL_FI_COLOR_DEFAULT, 0 }
+    };
     fossil_fi_screen_t *handle = screen.handle();
     fossil_fi_cell_t original = handle->back[0];
 
