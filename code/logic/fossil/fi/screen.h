@@ -118,12 +118,12 @@ namespace fossil::fi {
     public:
         /**
          * @brief Create a screen attached to the specified terminal.
-         * @param term Terminal to attach to the screen.
+         * @param this_term Terminal to attach to the screen.
          * @return None.
          * @note Screen creation allocates the front and back buffers.
          */
-        explicit Screen(Terminal& term) {
-            fossil_fi_screen_create(&screen_, term.handle());
+        explicit Screen(Terminal& this_term) {
+            fossil_fi_screen_create(&screen_, this_term.handle());
         }
 
         /**

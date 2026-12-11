@@ -18,16 +18,16 @@
 #  include <termios.h>
 #endif
 
-bool fossil_fi_event_poll(fossil_fi_terminal_t *term, fossil_fi_event_t *out)
+bool fossil_fi_event_poll(fossil_fi_terminal_t *this_term, fossil_fi_event_t *out)
 {
-    return fossil_fi_event_wait(term, out, 0);
+    return fossil_fi_event_wait(this_term, out, 0);
 }
 
-bool fossil_fi_event_wait(fossil_fi_terminal_t *term,
+bool fossil_fi_event_wait(fossil_fi_terminal_t *this_term,
                           fossil_fi_event_t *out,
                           int timeout_ms)
 {
-    if (!term || !out) return false;
+    if (!this_term || !out) return false;
     memset(out, 0, sizeof(*out));
 
 #if defined(_WIN32) || defined(_WIN64)
