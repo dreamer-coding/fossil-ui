@@ -84,12 +84,21 @@ typedef struct fossil_fi_event {
 } fossil_fi_event_t;
 
 /**
- * Poll for the next event (non-blocking). Returns true if an event was filled.
+ * @brief Poll for the next event without blocking.
+ * @param term Terminal to poll for events.
+ * @param out Event structure to fill when an event is available.
+ * @return true if an event was filled; otherwise false.
+ * @note This function does not wait for an event.
  */
 bool fossil_fi_event_poll(fossil_fi_terminal_t *term, fossil_fi_event_t *out);
 
 /**
- * Wait up to timeout_ms for an event (0 = non-blocking, -1 = forever).
+ * @brief Wait for the next event, up to the specified timeout.
+ * @param term Terminal to wait for events on.
+ * @param out Event structure to fill when an event is available.
+ * @param timeout_ms Maximum wait in milliseconds; 0 polls immediately and -1 waits indefinitely.
+ * @return true if an event was filled; otherwise false.
+ * @note A timeout of 0 makes this function non-blocking.
  */
 bool fossil_fi_event_wait(fossil_fi_terminal_t *term,
                           fossil_fi_event_t *out,
@@ -98,21 +107,35 @@ bool fossil_fi_event_wait(fossil_fi_terminal_t *term,
 #ifdef __cplusplus
 } /* extern "C" */
 
-namespace fossil {
-namespace fi {
+namespace fossil::fi {
 
-class Event {
-public:
-    static bool poll(Terminal& term, fossil_fi_event_t& out) {
-        return fossil_fi_event_poll(term.handle(), &out);
-    }
-    static bool wait(Terminal& term, fossil_fi_event_t& out, int timeout_ms = -1) {
-        return fossil_fi_event_wait(term.handle(), &out, timeout_ms);
-    }
-};
+    class Event {
+    public:
+        /**
+         * @brief Poll for the next event without blocking.
+         * @param term Terminal to poll for events.
+         * @param out Event structure to fill when an event is available.
+         * @return true if an event was filled; otherwise false.
+         * @note This function does not wait for an event.
+         */
+        static bool poll(Terminal& term, fossil_fi_event_t& out) {
+            return fossil_fi_event_poll(term.handle(), &out);
+        }
 
-} /* namespace fi */
-} /* namespace fossil */
+        /**
+         * @brief Wait for the next event, up to the specified timeout.
+         * @param term Terminal to wait for events on.
+         * @param out Event structure to fill when an event is available.
+         * @param timeout_ms Maximum wait in milliseconds; 0 polls immediately and -1 waits indefinitely.
+         * @return true if an event was filled; otherwise false.
+         * @note A timeout of 0 makes this function non-blocking.
+         */
+        static bool wait(Terminal& term, fossil_fi_event_t& out, int timeout_ms = -1) {
+            return fossil_fi_event_wait(term.handle(), &out, timeout_ms);
+        }
+    };
+
+} /* namespace fossil::fi */
 
 #endif /* __cplusplus */
 

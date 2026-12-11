@@ -27,39 +27,94 @@ typedef struct fossil_fi_canvas {
 } fossil_fi_canvas_t;
 
 /**
- * Bind a canvas to an existing screen (or window content screen).
+ * @brief Bind a canvas to an existing screen or window content screen.
+ * @param canvas Canvas instance to initialize.
+ * @param target Screen to which the canvas is bound.
+ * @return No return value.
+ * @note The target must remain valid for the lifetime of the canvas usage.
  */
 void fossil_fi_canvas_init(fossil_fi_canvas_t *canvas, fossil_fi_screen_t *target);
 
 /**
- * Draw a single character / codepoint.
+ * @brief Draw a single character or codepoint at a canvas position.
+ * @param c Canvas used for drawing.
+ * @param x Horizontal position of the character.
+ * @param y Vertical position of the character.
+ * @param codepoint Unicode codepoint to draw.
+ * @param style Style applied to the character.
+ * @return No return value.
+ * @note The position and style pointers must remain valid during the call.
  */
 void fossil_fi_canvas_put(fossil_fi_canvas_t *c, int x, int y,
                           uint32_t codepoint, const fossil_fi_style_t *style);
 
 /**
- * Draw a horizontal or vertical line.
+ * @brief Draw a horizontal line on a canvas.
+ * @param c Canvas used for drawing.
+ * @param x Horizontal starting position.
+ * @param y Vertical position of the line.
+ * @param length Number of characters to draw.
+ * @param ch Character or codepoint used to draw the line.
+ * @param style Style applied to the line.
+ * @return No return value.
+ * @note A negative length may be treated as an invalid draw range.
  */
 void fossil_fi_canvas_hline(fossil_fi_canvas_t *c, int x, int y, int length,
                             uint32_t ch, const fossil_fi_style_t *style);
+
+/**
+ * @brief Draw a vertical line on a canvas.
+ * @param c Canvas used for drawing.
+ * @param x Horizontal position of the line.
+ * @param y Vertical starting position.
+ * @param length Number of characters to draw.
+ * @param ch Character or codepoint used to draw the line.
+ * @param style Style applied to the line.
+ * @return No return value.
+ * @note A negative length may be treated as an invalid draw range.
+ */
 void fossil_fi_canvas_vline(fossil_fi_canvas_t *c, int x, int y, int length,
                             uint32_t ch, const fossil_fi_style_t *style);
 
 /**
- * Draw a rectangle outline or filled.
+ * @brief Draw a rectangle outline or a filled rectangle.
+ * @param c Canvas used for drawing.
+ * @param x Horizontal position of the rectangle.
+ * @param y Vertical position of the rectangle.
+ * @param w Width of the rectangle.
+ * @param h Height of the rectangle.
+ * @param ch Character or codepoint used to draw the rectangle.
+ * @param style Style applied to the rectangle.
+ * @param filled True to fill the rectangle, false to draw its outline.
+ * @return No return value.
+ * @note Non-positive width or height may be treated as an empty rectangle.
  */
 void fossil_fi_canvas_rect(fossil_fi_canvas_t *c, int x, int y, int w, int h,
                            uint32_t ch, const fossil_fi_style_t *style, bool filled);
 
 /**
- * Draw text.
+ * @brief Draw text at a canvas position.
+ * @param c Canvas used for drawing.
+ * @param x Horizontal starting position.
+ * @param y Vertical position of the text.
+ * @param text Null-terminated text string to draw.
+ * @param style Style applied to the text.
+ * @return No return value.
+ * @note The text string must remain valid until the call completes.
  */
 void fossil_fi_canvas_text(fossil_fi_canvas_t *c, int x, int y,
                            const char *text, const fossil_fi_style_t *style);
 
 /**
- * Simple “sprite” blit — copy a rectangular block of cells from a source
- * buffer (future extension point for more advanced 2D composition).
+ * @brief Copy a rectangular block of cells onto a canvas.
+ * @param c Canvas receiving the copied cells.
+ * @param dest_x Horizontal destination position.
+ * @param dest_y Vertical destination position.
+ * @param src Pointer to the source cell buffer.
+ * @param src_w Width of the source block in cells.
+ * @param src_h Height of the source block in cells.
+ * @return No return value.
+ * @note This is a simple sprite blit and clipping behavior depends on the canvas implementation.
  */
 void fossil_fi_canvas_blit(fossil_fi_canvas_t *c,
                            int dest_x, int dest_y,
@@ -69,42 +124,113 @@ void fossil_fi_canvas_blit(fossil_fi_canvas_t *c,
 #ifdef __cplusplus
 } /* extern "C" */
 
-namespace fossil {
-namespace fi {
+namespace fossil::fi {
 
-class Canvas {
-public:
-    explicit Canvas(Screen& screen) {
-        fossil_fi_canvas_init(&canvas_, screen.handle());
-    }
-    explicit Canvas(fossil_fi_screen_t *target) {
-        fossil_fi_canvas_init(&canvas_, target);
-    }
+    class Canvas {
+    public:
+        /**
+         * @brief Construct a canvas bound to a screen.
+         * @param screen Screen to which the canvas is bound.
+         * @return No return value.
+         * @note The screen must remain valid for the lifetime of the canvas usage.
+         */
+        explicit Canvas(Screen& screen) {
+            fossil_fi_canvas_init(&canvas_, screen.handle());
+        }
 
-    void put(int x, int y, uint32_t cp, const Style& style) {
-        fossil_fi_canvas_put(&canvas_, x, y, cp, style.handle());
-    }
-    void hline(int x, int y, int len, uint32_t ch, const Style& style) {
-        fossil_fi_canvas_hline(&canvas_, x, y, len, ch, style.handle());
-    }
-    void vline(int x, int y, int len, uint32_t ch, const Style& style) {
-        fossil_fi_canvas_vline(&canvas_, x, y, len, ch, style.handle());
-    }
-    void rect(int x, int y, int w, int h, uint32_t ch, const Style& style, bool filled = false) {
-        fossil_fi_canvas_rect(&canvas_, x, y, w, h, ch, style.handle(), filled);
-    }
-    void text(int x, int y, const char *str, const Style& style) {
-        fossil_fi_canvas_text(&canvas_, x, y, str, style.handle());
-    }
+        /**
+         * @brief Construct a canvas bound to a target screen.
+         * @param target Pointer to the screen to which the canvas is bound.
+         * @return No return value.
+         * @note The target must remain valid for the lifetime of the canvas usage.
+         */
+        explicit Canvas(fossil_fi_screen_t *target) {
+            fossil_fi_canvas_init(&canvas_, target);
+        }
 
-    fossil_fi_canvas_t* handle() { return &canvas_; }
+        /**
+         * @brief Draw a single character or codepoint at a canvas position.
+         * @param x Horizontal position of the character.
+         * @param y Vertical position of the character.
+         * @param cp Unicode codepoint to draw.
+         * @param style Style applied to the character.
+         * @return No return value.
+         * @note The style must remain valid during the call.
+         */
+        void put(int x, int y, uint32_t cp, const Style& style) {
+            fossil_fi_canvas_put(&canvas_, x, y, cp, style.handle());
+        }
 
-private:
-    fossil_fi_canvas_t canvas_{};
-};
+        /**
+         * @brief Draw a horizontal line on the canvas.
+         * @param x Horizontal starting position.
+         * @param y Vertical position of the line.
+         * @param len Number of characters to draw.
+         * @param ch Character or codepoint used to draw the line.
+         * @param style Style applied to the line.
+         * @return No return value.
+         * @note A negative length may be treated as an invalid draw range.
+         */
+        void hline(int x, int y, int len, uint32_t ch, const Style& style) {
+            fossil_fi_canvas_hline(&canvas_, x, y, len, ch, style.handle());
+        }
 
-} /* namespace fi */
-} /* namespace fossil */
+        /**
+         * @brief Draw a vertical line on the canvas.
+         * @param x Horizontal position of the line.
+         * @param y Vertical starting position.
+         * @param len Number of characters to draw.
+         * @param ch Character or codepoint used to draw the line.
+         * @param style Style applied to the line.
+         * @return No return value.
+         * @note A negative length may be treated as an invalid draw range.
+         */
+        void vline(int x, int y, int len, uint32_t ch, const Style& style) {
+            fossil_fi_canvas_vline(&canvas_, x, y, len, ch, style.handle());
+        }
+
+        /**
+         * @brief Draw a rectangle outline or a filled rectangle.
+         * @param x Horizontal position of the rectangle.
+         * @param y Vertical position of the rectangle.
+         * @param w Width of the rectangle.
+         * @param h Height of the rectangle.
+         * @param ch Character or codepoint used to draw the rectangle.
+         * @param style Style applied to the rectangle.
+         * @param filled True to fill the rectangle, false to draw its outline.
+         * @return No return value.
+         * @note Non-positive width or height may be treated as an empty rectangle.
+         */
+        void rect(int x, int y, int w, int h, uint32_t ch, const Style& style, bool filled = false) {
+            fossil_fi_canvas_rect(&canvas_, x, y, w, h, ch, style.handle(), filled);
+        }
+
+        /**
+         * @brief Draw text at a canvas position.
+         * @param x Horizontal starting position.
+         * @param y Vertical position of the text.
+         * @param str Null-terminated text string to draw.
+         * @param style Style applied to the text.
+         * @return No return value.
+         * @note The text string must remain valid until the call completes.
+         */
+        void text(int x, int y, const char *str, const Style& style) {
+            fossil_fi_canvas_text(&canvas_, x, y, str, style.handle());
+        }
+
+        /**
+         * @brief Get the underlying C canvas handle.
+         * @param None.
+         * @return Pointer to the underlying fossil_fi_canvas_t instance.
+         * @note The returned handle remains owned by this Canvas instance.
+         */
+        fossil_fi_canvas_t* handle() { return &canvas_; }
+
+    private:
+        fossil_fi_canvas_t canvas_{};
+    };
+
+} /* namespace fossil::fi */
 
 #endif /* __cplusplus */
 

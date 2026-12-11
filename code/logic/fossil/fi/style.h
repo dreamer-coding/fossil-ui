@@ -66,66 +66,156 @@ typedef struct fossil_fi_style {
 } fossil_fi_style_t;
 
 /**
- * Reset style to terminal defaults.
+ * @brief Reset a style to terminal defaults.
+ * @param style Style object to reset.
+ * @return None.
+ * @note The pointer must refer to a valid style object.
  */
 void fossil_fi_style_reset(fossil_fi_style_t *style);
 
 /**
- * Apply a style by emitting the corresponding ANSI (or platform) sequences
- * to the given terminal write callback / buffer.
- * For now this is a pure string generator; higher layers push it to the screen.
+ * @brief Generate ANSI sequences for a style.
+ * @param style Style to convert.
+ * @param buf Destination buffer for the generated sequence.
+ * @param buf_size Size of the destination buffer in bytes.
+ * @return Number of bytes generated, or a negative value on error.
+ * @note This generates text only; higher layers send it to the screen.
  */
 int32_t fossil_fi_style_to_ansi(const fossil_fi_style_t *style,
                                 char *buf, size_t buf_size);
 
 /**
- * Parse a simple markup fragment such as "{red,bold}" or "{bg:yellow}".
- * Returns number of characters consumed or negative on error.
+ * @brief Parse a simple style markup fragment.
+ * @param markup Markup fragment to parse, such as "{red,bold}".
+ * @param out_style Style object to receive the parsed values.
+ * @return Number of characters consumed, or a negative value on error.
+ * @note Markup can contain colour and attribute names.
  */
 int32_t fossil_fi_style_parse_markup(const char *markup,
                                      fossil_fi_style_t *out_style);
 
 /**
- * Apply named colour / attribute strings (compat helpers for migration
- * from fossil-io).
+ * @brief Apply a named foreground colour.
+ * @param name Name of the colour to apply.
+ * @return None.
+ * @note Compatibility helper for migration from fossil-io.
  */
 void fossil_fi_style_apply_color(const char *name);
+
+/**
+ * @brief Apply a named background colour.
+ * @param name Name of the background colour to apply.
+ * @return None.
+ * @note Compatibility helper for migration from fossil-io.
+ */
 void fossil_fi_style_apply_bg(const char *name);
+
+/**
+ * @brief Apply a named text attribute.
+ * @param name Name of the attribute to apply.
+ * @return None.
+ * @note Compatibility helper for migration from fossil-io.
+ */
 void fossil_fi_style_apply_attr(const char *name);
 
 #ifdef __cplusplus
 } /* extern "C" */
 
-namespace fossil {
-namespace fi {
+namespace fossil::fi {
 
-class Style {
-public:
-    Style() { fossil_fi_style_reset(&style_); }
+    class Style {
+    public:
+        /**
+         * @brief Initialize this style to terminal defaults.
+         * @param None.
+         * @return None.
+         * @note Uses the C style reset function.
+         */
+        Style() { fossil_fi_style_reset(&style_); }
 
-    void reset() { fossil_fi_style_reset(&style_); }
-    void set_fg(fossil_fi_color_t c) { style_.fg = c; }
-    void set_bg(fossil_fi_color_t c) { style_.bg = c; }
-    void set_attr(uint32_t a) { style_.attrs = a; }
-    void add_attr(fossil_fi_attr_t a) { style_.attrs |= static_cast<uint32_t>(a); }
+        /**
+         * @brief Reset this style to terminal defaults.
+         * @param None.
+         * @return None.
+         * @note Existing foreground, background, and attributes are cleared.
+         */
+        void reset() { fossil_fi_style_reset(&style_); }
 
-    int32_t to_ansi(char *buf, size_t size) const {
-        return fossil_fi_style_to_ansi(&style_, buf, size);
-    }
+        /**
+         * @brief Set the foreground colour.
+         * @param c Foreground colour to assign.
+         * @return None.
+         * @note The colour value is stored without validation.
+         */
+        void set_fg(fossil_fi_color_t c) { style_.fg = c; }
 
-    static int32_t parse_markup(const char *markup, Style& out) {
-        return fossil_fi_style_parse_markup(markup, &out.style_);
-    }
+        /**
+         * @brief Set the background colour.
+         * @param c Background colour to assign.
+         * @return None.
+         * @note The colour value is stored without validation.
+         */
+        void set_bg(fossil_fi_color_t c) { style_.bg = c; }
 
-    fossil_fi_style_t* handle() { return &style_; }
-    const fossil_fi_style_t* handle() const { return &style_; }
+        /**
+         * @brief Replace the style attributes.
+         * @param a Attribute bitmask to assign.
+         * @return None.
+         * @note Existing attributes are overwritten.
+         */
+        void set_attr(uint32_t a) { style_.attrs = a; }
 
-private:
-    fossil_fi_style_t style_{};
-};
+        /**
+         * @brief Add an attribute to the style.
+         * @param a Attribute bit to add.
+         * @return None.
+         * @note Existing attributes are preserved.
+         */
+        void add_attr(fossil_fi_attr_t a) { style_.attrs |= static_cast<uint32_t>(a); }
 
-} /* namespace fi */
-} /* namespace fossil */
+        /**
+         * @brief Generate the ANSI sequence for this style.
+         * @param buf Destination buffer for the generated sequence.
+         * @param size Size of the destination buffer in bytes.
+         * @return Number of bytes generated, or a negative value on error.
+         * @note This generates text only; it does not write to the screen.
+         */
+        int32_t to_ansi(char *buf, size_t size) const {
+            return fossil_fi_style_to_ansi(&style_, buf, size);
+        }
+
+        /**
+         * @brief Parse markup into a Style object.
+         * @param markup Markup fragment to parse.
+         * @param out Style object to receive the parsed values.
+         * @return Number of characters consumed, or a negative value on error.
+         * @note Parsing is performed by the C style parser.
+         */
+        static int32_t parse_markup(const char *markup, Style& out) {
+            return fossil_fi_style_parse_markup(markup, &out.style_);
+        }
+
+        /**
+         * @brief Get a mutable pointer to the underlying style data.
+         * @param None.
+         * @return Pointer to the underlying style data.
+         * @note The pointer remains valid for the lifetime of this object.
+         */
+        fossil_fi_style_t* handle() { return &style_; }
+
+        /**
+         * @brief Get a read-only pointer to the underlying style data.
+         * @param None.
+         * @return Const pointer to the underlying style data.
+         * @note The pointer remains valid for the lifetime of this object.
+         */
+        const fossil_fi_style_t* handle() const { return &style_; }
+
+    private:
+        fossil_fi_style_t style_{};
+    };
+
+} /* namespace fossil::fi */
 
 #endif /* __cplusplus */
 
