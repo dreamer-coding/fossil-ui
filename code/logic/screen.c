@@ -19,13 +19,13 @@ static fossil_fi_cell_t empty_cell(void)
 }
 
 int32_t fossil_fi_screen_create(fossil_fi_screen_t *screen,
-                                fossil_fi_terminal_t *term)
+                                fossil_fi_terminal_t *this_term)
 {
-    if (!screen || !term) return -1;
+    if (!screen || !this_term) return -1;
     memset(screen, 0, sizeof(*screen));
-    screen->term = term;
-    screen->rows = term->rows > 0 ? term->rows : 24;
-    screen->cols = term->cols > 0 ? term->cols : 80;
+    screen->this_term = this_term;
+    screen->rows = this_term->rows > 0 ? this_term->rows : 24;
+    screen->cols = this_term->cols > 0 ? this_term->cols : 80;
 
     size_t cells = (size_t)screen->rows * (size_t)screen->cols;
     screen->front = (fossil_fi_cell_t *)calloc(cells, sizeof(fossil_fi_cell_t));
@@ -54,10 +54,10 @@ void fossil_fi_screen_destroy(fossil_fi_screen_t *screen)
 
 int32_t fossil_fi_screen_resize(fossil_fi_screen_t *screen)
 {
-    if (!screen || !screen->term) return -1;
-    fossil_fi_terminal_query_size(screen->term);
-    int new_rows = screen->term->rows;
-    int new_cols = screen->term->cols;
+    if (!screen || !screen->this_term) return -1;
+    fossil_fi_terminal_query_size(screen->this_term);
+    int new_rows = screen->this_term->rows;
+    int new_cols = screen->this_term->cols;
     if (new_rows == screen->rows && new_cols == screen->cols)
         return 0;
 
@@ -133,11 +133,11 @@ void fossil_fi_screen_puts(fossil_fi_screen_t *screen,
 
 int32_t fossil_fi_screen_refresh(fossil_fi_screen_t *screen)
 {
-    if (!screen || !screen->term || !screen->front || !screen->back)
+    if (!screen || !screen->this_term || !screen->front || !screen->back)
         return -1;
 
     /* Naive full redraw for the skeleton; a real implementation diffs cells. */
-    fossil_fi_terminal_move_cursor(screen->term, 1, 1);
+    fossil_fi_terminal_move_cursor(screen->this_term, 1, 1);
     char ansi[64];
     fossil_fi_style_t last;
     fossil_fi_style_reset(&last);
@@ -147,15 +147,15 @@ int32_t fossil_fi_screen_refresh(fossil_fi_screen_t *screen)
             fossil_fi_cell_t *cell = &screen->back[r * screen->cols + c];
             if (memcmp(&cell->style, &last, sizeof(last)) != 0) {
                 fossil_fi_style_to_ansi(&cell->style, ansi, sizeof(ansi));
-                fossil_fi_terminal_puts(screen->term, ansi);
+                fossil_fi_terminal_puts(screen->this_term, ansi);
                 last = cell->style;
             }
             char ch = (char)(cell->codepoint < 128 ? cell->codepoint : '?');
-            fossil_fi_terminal_write(screen->term, &ch, 1);
+            fossil_fi_terminal_write(screen->this_term, &ch, 1);
             screen->front[r * screen->cols + c] = *cell;
         }
     }
-    fossil_fi_terminal_puts(screen->term, "\x1b[0m");
+    fossil_fi_terminal_puts(screen->this_term, "\x1b[0m");
     screen->dirty = false;
     return 0;
 }

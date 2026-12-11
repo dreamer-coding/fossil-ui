@@ -29,7 +29,7 @@ typedef struct fossil_fi_cell {
 } fossil_fi_cell_t;
 
 typedef struct fossil_fi_screen {
-    fossil_fi_terminal_t *term;
+    fossil_fi_terminal_t *this_term;
     int                   rows;
     int                   cols;
     fossil_fi_cell_t     *front;   /* currently displayed */
@@ -40,12 +40,12 @@ typedef struct fossil_fi_screen {
 /**
  * @brief Create a screen attached to an initialized terminal.
  * @param screen Screen structure to initialize.
- * @param term Initialized terminal to attach to.
+ * @param this_term Initialized terminal to attach to.
  * @return 0 on success; a negative value on failure.
  * @note Allocates front and back buffers sized to the current terminal.
  */
 int32_t fossil_fi_screen_create(fossil_fi_screen_t *screen,
-                                fossil_fi_terminal_t *term);
+                                fossil_fi_terminal_t *this_term);
 
 /**
  * @brief Destroy a screen and release its buffers.
