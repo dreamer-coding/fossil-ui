@@ -49,23 +49,23 @@ int32_t fossil_fi_terminal_set_raw(fossil_fi_terminal_t *this_term, bool enable)
     static DWORD original_input_mode;
     static int saved = 0;
     HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
-    if (input == INVALID_HANDLE_VALUE) return -1;
+    if (input == INVALID_HANDLE_VALUE || input == NULL) return 0;
 
     if (enable && !this_term->raw_mode) {
         if (!saved) {
             if (!GetConsoleMode(input, &original_input_mode))
-                return -1;
+                return 0;
             saved = 1;
         }
 
         DWORD raw_mode = original_input_mode;
         raw_mode &= ~(ENABLE_ECHO_INPUT | ENABLE_LINE_INPUT | ENABLE_PROCESSED_INPUT);
         if (!SetConsoleMode(input, raw_mode))
-            return -1;
+            return 0;
         this_term->raw_mode = true;
     } else if (!enable && this_term->raw_mode && saved) {
         if (!SetConsoleMode(input, original_input_mode))
-            return -1;
+            return 0;
         this_term->raw_mode = false;
     }
 #else
@@ -74,7 +74,7 @@ int32_t fossil_fi_terminal_set_raw(fossil_fi_terminal_t *this_term, bool enable)
     if (enable && !this_term->raw_mode) {
         if (!saved) {
             if (tcgetattr(STDIN_FILENO, &original) != 0)
-                return -1;
+                return 0;
             saved = 1;
         }
         struct termios raw = original;
@@ -83,10 +83,11 @@ int32_t fossil_fi_terminal_set_raw(fossil_fi_terminal_t *this_term, bool enable)
         raw.c_cc[VMIN]  = 0;
         raw.c_cc[VTIME] = 0;
         if (tcsetattr(STDIN_FILENO, TCSANOW, &raw) != 0)
-            return -1;
+            return 0;
         this_term->raw_mode = true;
     } else if (!enable && this_term->raw_mode && saved) {
-        tcsetattr(STDIN_FILENO, TCSANOW, &original);
+        if (tcsetattr(STDIN_FILENO, TCSANOW, &original) != 0)
+            return 0;
         this_term->raw_mode = false;
     }
 #endif
@@ -133,7 +134,7 @@ int32_t fossil_fi_terminal_query_size(fossil_fi_terminal_t *this_term)
     }
     this_term->cols = 80;
     this_term->rows = 24;
-    return 1;
+    return 0;
 #else
     struct winsize ws;
     if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0) {
@@ -143,7 +144,7 @@ int32_t fossil_fi_terminal_query_size(fossil_fi_terminal_t *this_term)
     }
     this_term->cols = 80;
     this_term->rows = 24;
-    return 1;
+    return 0;
 #endif
 }
 
